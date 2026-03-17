@@ -1,4 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart'; // Import FirebaseAuth
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:provider/provider.dart';
+import 'package:book_yard/Provider/orderprovider.dart';
+import 'package:book_yard/Screens/order_tracking.dart';
 
 class MyOrdersPage extends StatefulWidget {
   @override
@@ -6,56 +11,15 @@ class MyOrdersPage extends StatefulWidget {
 }
 
 class _MyOrdersPageState extends State<MyOrdersPage> {
-  final List<OrderItem> orders = [
-    OrderItem(
-      imageUrl:
-          'https://via.placeholder.com/50', // Replace with actual image URL
-      title: 'Flutter Development for Beginners',
-      author: 'John Doe',
-      publisher: 'Tech Books Publishing',
-      status: 'Completed',
-    ),
-    OrderItem(
-      imageUrl:
-          'https://via.placeholder.com/50', // Replace with actual image URL
-      title: 'Advanced Dart Programming',
-      author: 'Jane Smith',
-      publisher: 'Code Master Publishing',
-      status: 'Completed',
-    ),
-    OrderItem(
-      imageUrl:
-          'https://via.placeholder.com/50', // Replace with actual image URL
-      title: 'Mobile App Design Best Practices',
-      author: 'Michael Lee',
-      publisher: 'Design Press',
-      status: 'Pending',
-    ),
-    OrderItem(
-      imageUrl:
-          'https://via.placeholder.com/50', // Replace with actual image URL
-      title: 'Effective UI/UX Strategies',
-      author: 'Anna Johnson',
-      publisher: 'Creative Minds Publishing',
-      status: 'Completed',
-    ),
-    OrderItem(
-      imageUrl:
-          'https://via.placeholder.com/50', // Replace with actual image URL
-      title: 'Understanding Databases',
-      author: 'Chris Brown',
-      publisher: 'DataWorks Publishing',
-      status: 'Pending',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final String uid = FirebaseAuth.instance.currentUser!.uid; // Get current user UID
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Color(0xff73673d),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back,color: Colors.white,),
+          icon: Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
             Navigator.pop(context);
           },
@@ -70,57 +34,157 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           ),
         ),
       ),
+      body: Consumer<OrderProvider>(
+        builder: (context, orderProvider, child) {
+          if (orderProvider.isLoading) {
+            EasyLoading.show(status: 'Loading...');
+            return SizedBox(); // Empty widget while loading
+          } else {
+            EasyLoading.dismiss();
+          }
 
-      body: ListView.builder(
-        itemCount: orders.length,
-        itemBuilder: (context, index) {
-          return Container(
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.grey))),
-            child: ListTile(
-              leading: Image.network(orders[index].imageUrl),
-              title: Text(orders[index].title,style: TextStyle(fontWeight: FontWeight.w600, fontFamily: 'Metropolis',),),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Author: ${orders[index].author}'),
-                  Text('Publisher: ${orders[index].publisher}'),
-                  SizedBox(height: 8),
-                  Row(
+          if (orderProvider.errorMessage != null) {
+            return Center(
+              child: Text(
+                orderProvider.errorMessage!,
+                style: TextStyle(
+                  color: Colors.red,
+                  fontSize: 16,
+                  fontFamily: 'Metropolis',
+                ),
+              ),
+            );
+          }
+
+          // Filter orders where 'userId' matches the current authenticated user's uid
+          var filteredOrders = orderProvider.orderWithBookDetails
+              .where((order) => order['orderData']['userId'] == uid)
+              .toList();
+
+          if (filteredOrders.isEmpty) {
+            return Center(
+              child: Text(
+                "No orders found.",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontFamily: 'Metropolis',
+                ),
+              ),
+            );
+          }
+
+          return ListView.builder(
+            itemCount: filteredOrders.length,
+            itemBuilder: (context, index) {
+              var orderData = filteredOrders[index]['orderData'];
+              var bookData = filteredOrders[index]['bookData'];
+
+              List<dynamic>? imageList =
+              bookData['coverUrls'] as List<dynamic>?;
+              String imageUrl = imageList != null && imageList.isNotEmpty
+                  ? imageList[0] as String
+                  : 'https://via.placeholder.com/150';
+
+              String title = bookData['title'] ?? 'Unknown Title';
+              String author = bookData['author'] ?? 'Unknown Author';
+              String publisher = bookData['publisher'] ?? 'Unknown Publisher';
+
+              // Determine status and color
+              var statusInfo = _determineOrderStatus(orderData);
+              String status = statusInfo['text'];
+              Color statusColor = statusInfo['color'];
+
+              return Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: Colors.grey.shade300),
+                  ),
+                ),
+                child: ListTile(
+                  leading: Image.network(imageUrl),
+                  title: Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Metropolis',
+                      fontSize: 16,
+                    ),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.circle,
-                        color: orders[index].status == 'Completed'
-                            ? Colors.green
-                            : Colors.red,
-                        size: 10,
+                      Text('Author: $author'),
+                      Text('Publisher: $publisher'),
+                      SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            color: statusColor,
+                            size: 10,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            status,
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 8),
-                      Text(orders[index].status),
                     ],
                   ),
-                ],
-              ),
-              trailing: Icon(Icons.arrow_forward_ios),
-            ),
+                  trailing: Icon(Icons.arrow_forward_ios),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            OrderTrackingPage(orderId: orderData['orderId']),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
           );
         },
       ),
     );
   }
-}
 
-class OrderItem {
-  final String imageUrl;
-  final String title;
-  final String author;
-  final String publisher;
-  final String status;
-
-  OrderItem({
-    required this.imageUrl,
-    required this.title,
-    required this.author,
-    required this.publisher,
-    required this.status,
-  });
+  Map<String, dynamic> _determineOrderStatus(Map<String, dynamic> orderData) {
+    if (orderData['CancelOrder'] == true) {
+      return {
+        'text': 'Cancel Order',
+        'color': Colors.grey,
+      };
+    } else if (orderData['Delivered'] == true) {
+      return {
+        'text': 'Delivered',
+        'color': Colors.green,
+      };
+    } else if (orderData['pickup'] == true) {
+      return {
+        'text': 'In Transit',
+        'color': Colors.blue,
+      };
+    } else if (orderData['SellerConfirmed'] == true) {
+      return {
+        'text': 'Seller Confirmed',
+        'color': Colors.orange,
+      };
+    } else if (orderData['orderconfirmed'] == true) {
+      return {
+        'text': 'Order Confirmed',
+        'color': Colors.yellow,
+      };
+    } else {
+      return {
+        'text': 'Pending',
+        'color': Colors.red,
+      };
+    }
+  }
 }

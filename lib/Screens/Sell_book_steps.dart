@@ -1,3 +1,4 @@
+import 'package:book_yard/Screens/sell_book.dart';
 import 'package:flutter/material.dart';
 
 class SellBookStepsPage extends StatefulWidget {
@@ -118,11 +119,9 @@ class _SellBookStepsPageState extends State<SellBookStepsPage> {
             ElevatedButton(
               onPressed: _isTermsAccepted
                   ? () {
-                // Handle button press action here
-                // For example: Navigate to another page or show a dialog
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Proceeding to the next step')),
-                );
+               Navigator.push(context, MaterialPageRoute(builder: (context){
+                 return UploadBookPage();
+               }));
               }
                   : null, // Disable button if terms are not accepted
               style: ElevatedButton.styleFrom(

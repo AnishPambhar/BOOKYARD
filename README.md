@@ -1,16 +1,34 @@
-# book_yard
+# 📚 BOOKYARD – Buy & Sell Books Platform
 
-A new Flutter project.
+BOOKYARD is a modern platform designed to make buying and selling books easy, affordable, and accessible for everyone. It connects people who want to sell their old books with those looking to buy them at lower prices.
 
-## Getting Started
+The goal of BOOKYARD is to promote reuse, affordability, and a smarter way of sharing knowledge.
 
-This project is a starting point for a Flutter application.
+## ✨ Features
 
-A few resources to get you started if this is your first Flutter project:
+- 📖 **Buy second-hand books** at affordable prices
+- 💰 **Sell old books** easily
+- 🔍 **Search and browse** books by category
+- 📍 **Location-based listings** (optional)
+- 💬 **Chat** between buyer and seller
+- ❤️ **Save / wishlist** books
+- 📱 **Clean and user-friendly** UI
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## 🛠️ Tech Stack
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Flutter** (Mobile App Development)
+- **Firebase** (Authentication, Firestore, Storage)
+- **REST APIs** (if used)
+
+## 🎯 Purpose
+
+BOOKYARD aims to reduce book waste and help students and readers get books at lower cost. It builds a community where knowledge is shared instead of wasted.
+
+## 🚀 Vision
+
+To become a trusted marketplace for second-hand books and support students, readers, and book lovers across cities.
+
+## 👨‍💻 Developer
+
+Developed by **Anish Pambhar**  
+*Flutter Developer*

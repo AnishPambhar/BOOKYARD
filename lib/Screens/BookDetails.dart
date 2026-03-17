@@ -1,8 +1,14 @@
+import 'package:book_yard/Screens/confirmation.dart';
 import 'package:book_yard/common/round_button.dart';
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class BookDetailsPage extends StatefulWidget {
+  final String bookId;
+
+  BookDetailsPage({required this.bookId});
   @override
   _BookDetailsPageState createState() => _BookDetailsPageState();
 }
@@ -12,14 +18,66 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
   final CarouselSliderController _carouselController =
       CarouselSliderController();
 
-  final List<String> imgList = [
-    'https://images.unsplash.com/photo-1520342868574-5fa3804e551c?ixlib=rb-0.3.5&ixid=eyJhcHBfaWQiOjEyMDd9&s=6ff92caffcdd63681a35134a6770ed3b&auto=format&fit=crop&w=1951&q=80',
-    'https://images.unsplash.com/photo-1522205408450-add114ad53fe?ixlib=rb-0.3.5&ixid=eyJhcHBfaWQiOjEyMDd9&s=368f45b0888aeb0b7b08e3a1084d3ede&auto=format&fit=crop&w=1950&q=80',
-    'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?ixlib=rb-0.3.5&ixid=eyJhcHBfaWQiOjEyMDd9&s=94a1e718d89ca60a6337a6008341ca50&auto=format&fit=crop&w=1950&q=80',
-    'https://images.unsplash.com/photo-1520342868574-5fa3804e551c?ixlib=rb-0.3.5&ixid=eyJhcHBfaWQiOjEyMDd9&s=6ff92caffcdd63681a35134a6770ed3b&auto=format&fit=crop&w=1951&q=80',
-    'https://images.unsplash.com/photo-1522205408450-add114ad53fe?ixlib=rb-0.3.5&ixid=eyJhcHBfaWQiOjEyMDd9&s=368f45b0888aeb0b7b08e3a1084d3ede&auto=format&fit=crop&w=1950&q=80',
-    'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?ixlib=rb-0.3.5&ixid=eyJhcHBfaWQiOjEyMDd9&s=94a1e718d89ca60a6337a6008341ca50&auto=format&fit=crop&w=1950&q=80',
-  ];
+  List<String> imgList = [];
+  String bookTitle = '';
+  String bookAuthor = '';
+  String bookPublisher = '';
+  String bookCondition = '';
+  String bookBinding = '';
+  String bookLanguage = '';
+  String bookPages = '';
+  String bookPrice = '';
+  String bookMrp = '';
+  bool conditioncheck = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchBookDetails();
+  }
+
+  Future<void> _fetchBookDetails() async {
+    try {
+      final firestore = FirebaseFirestore.instance;
+      final bookDoc =
+          await firestore.collection('books').doc(widget.bookId).get();
+
+      if (bookDoc.exists) {
+        final data = bookDoc.data()!;
+
+        // Initialize an empty list to store valid image URLs
+        List<String> validCoverUrls = [];
+
+        // Extract cover URLs from the document data
+        List<dynamic> coverUrls = data['coverUrls'] ?? [];
+
+        // Loop through each URL and add only valid ones to the list
+        for (var url in coverUrls) {
+          if (url != null && url is String && url.isNotEmpty) {
+            validCoverUrls.add(url);
+          }
+        }
+
+        // Set state with the filtered list of valid URLs
+        setState(() {
+          imgList = validCoverUrls;
+
+          bookTitle = data['title']?.toString() ?? '';
+          bookAuthor = data['author']?.toString() ?? '';
+          bookPublisher = data['publisher']?.toString() ?? '';
+          bookCondition = data['condition']?.toString() ?? '';
+          bookBinding = data['binding']?.toString() ?? '';
+          bookLanguage = data['language']?.toString() ?? '';
+          bookPages = data['pages']?.toString() ?? '';
+          bookPrice = data['price']?.toString() ?? '';
+          bookMrp = data['mrp']?.toString() ?? '';
+          conditioncheck = data['conditioncheck'] ?? false;
+        });
+      }
+    } catch (e) {
+      print("Error fetching book details: $e");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +148,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
             ),
 
             Padding(
-              padding: const EdgeInsets.only(left: 16,right: 10),
+              padding: const EdgeInsets.only(left: 16, right: 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -111,36 +169,39 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: Text(
-                      'The Book Yard',
+                      bookTitle,
                       style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                           fontFamily: 'Metropolis'),
                     ),
                   ),
-                  Row(
-                    children: [
-                      Text(
-                        '(Xerox)',
-                        style: TextStyle(
-                            fontSize: 15,
-                            color: Color(0xff73673d),
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'Metropolis'),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 5),
-                        child: Image.asset(
-                          "assets/check.png",
-                          height: 20,
-                        ),
-                      )
-                    ],
+                  Visibility(
+                    visible: conditioncheck,
+                    child: Row(
+                      children: [
+                        // Text(
+                        //   '(Xerox)',
+                        //   style: TextStyle(
+                        //       fontSize: 15,
+                        //       color: Color(0xff73673d),
+                        //       fontWeight: FontWeight.w500,
+                        //       fontFamily: 'Metropolis'),
+                        // ),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 5),
+                          child: Image.asset(
+                            "assets/check.png",
+                            height: 20,
+                          ),
+                        )
+                      ],
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: Text(
-                      'By Rajavi Ahir (Author)',
+                      bookAuthor + '(Author)',
                       style: TextStyle(
                           fontSize: 16,
                           color: Color(0xff73673d),
@@ -149,7 +210,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                     ),
                   ),
                   Text(
-                    'Atul Prakashan (Publication)',
+                    bookPublisher + '(Publication)',
                     style: TextStyle(
                         fontSize: 16,
                         color: Color(0xff73673d),
@@ -161,44 +222,53 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                     color: Colors.grey,
                   ),
                   // Book condition
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Row(
+                  Visibility(
+                    visible: conditioncheck,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Condition:- ',
-                          style: TextStyle(
-                              fontSize: 18,
-                              color: Colors.black54,
-                              fontWeight: FontWeight.w500,
-                              fontFamily: 'Metropolis'),
-                        ),
-                        Text(
-                          'Good',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.green,
-                          ),
-                        ),
                         Padding(
-                          padding: const EdgeInsets.only(left: 10),
-                          child: Text(
-                            '(verified by BookYard)',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xff73673d),
-                            ),
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Row(
+                            children: [
+                              Text(
+                                'Condition:- ',
+                                style: TextStyle(
+                                    fontSize: 18,
+                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w500,
+                                    fontFamily: 'Metropolis'),
+                              ),
+                              Text(
+                                bookCondition,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.green,
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 10),
+                                child: Text(
+                                  '(verified by BookYard)',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xff73673d),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                        ),
+                        Divider(
+                          thickness: 2,
+                          color: Colors.grey,
                         ),
                       ],
                     ),
                   ),
-                  Divider(
-                    thickness: 2,
-                    color: Colors.grey,
-                  ),
+
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: Text(
@@ -210,7 +280,8 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                           fontFamily: 'Metropolis'),
                     ),
                   ),
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,7 +324,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'PapeerBack',
+                            bookBinding,
                             style: TextStyle(
                                 fontSize: 16,
                                 color: Colors.black38,
@@ -261,7 +332,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                                 fontFamily: 'Metropolis'),
                           ),
                           Text(
-                            'Gujarati',
+                            bookLanguage,
                             style: TextStyle(
                                 fontSize: 16,
                                 color: Colors.black38,
@@ -269,7 +340,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                                 fontFamily: 'Metropolis'),
                           ),
                           Text(
-                            '500',
+                            bookPages,
                             style: TextStyle(
                                 fontSize: 16,
                                 color: Colors.black38,
@@ -277,7 +348,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                                 fontFamily: 'Metropolis'),
                           ),
                           Text(
-                            'Atul parakashan',
+                            bookPublisher,
                             style: TextStyle(
                                 fontSize: 16,
                                 color: Colors.black38,
@@ -286,7 +357,6 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                           ),
                         ],
                       ),
-
                     ],
                   ),
                   Divider(
@@ -309,7 +379,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                         Row(
                           children: [
                             Text(
-                              '450/-',
+                              bookPrice + '/-',
                               style: TextStyle(
                                   fontSize: 24,
                                   color: Colors.black,
@@ -318,15 +388,43 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                             ),
                             Padding(
                               padding: const EdgeInsets.only(left: 10),
-                              child: Text(
-                                '(700 M.R.P)',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xff73673d),
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'Metropolis'),
+                              child: RichText(
+                                text: TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: '(',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Color(
+                                            0xff73673d), // Red color for the bookMrp value
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'Metropolis',
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: '$bookMrp ',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors
+                                            .red, // Red color for the bookMrp value
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'Metropolis',
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: 'M.R.P)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Color(
+                                            0xff73673d), // Original color for the rest of the text
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'Metropolis',
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
+                            )
                           ],
                         )
                       ],
@@ -342,19 +440,17 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
               child: RoundButton(
                 title: "Buy Book",
                 onPressed: () {
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(
-                  //     builder: (context) => const LoginView(),
-                  //   ),
-                  // );
+                  Navigator.push(context, MaterialPageRoute(builder: (context) {
+                    return Confirmation(
+                      bookid: widget.bookId,
+                    );
+                  }));
                 },
               ),
             ),
           ],
         ),
       ),
-
     );
   }
 }

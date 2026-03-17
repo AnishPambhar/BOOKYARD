@@ -1,3 +1,4 @@
+import 'package:book_yard/common/bottom_NavigationBar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -25,7 +26,15 @@ class _SuccessfulState extends State<Successful> with SingleTickerProviderStateM
       curve: Curves.easeIn,
     );
 
-    _controller.forward();
+    _controller.forward().then((_) {
+      // Wait for an additional 2 seconds after the animation completes
+      Future.delayed(const Duration(seconds: 2), () {
+        // Navigate to Bottom Navigation Bar screen
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => BottomBar(initialIndex: 0,)),
+        );
+      });
+    });
   }
 
   @override

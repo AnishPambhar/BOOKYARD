@@ -1,6 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 class SellTrackingPage extends StatefulWidget {
+  final String bookId;
+
+  SellTrackingPage({required this.bookId});
+
   @override
   _SellTrackingPageState createState() => _SellTrackingPageState();
 }
@@ -8,6 +14,53 @@ class SellTrackingPage extends StatefulWidget {
 class _SellTrackingPageState extends State<SellTrackingPage> {
   final Color themeColor = Color(0xFF73673D);
   String price = '₹1,749';
+  Map<String, dynamic>? bookData;
+  String? firstImageUrl;
+
+  bool conditionCheck = false;
+  bool selled = false;
+  bool scheduled = false;
+  bool handover = false;
+  bool payment = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchBookData();
+  }
+
+  Future<void> _fetchBookData() async {
+    EasyLoading.show(status: 'Loading...');
+    try {
+      DocumentSnapshot snapshot = await FirebaseFirestore.instance
+          .collection('books')
+          .doc(widget.bookId)
+          .get();
+
+      setState(() {
+        bookData = snapshot.data() as Map<String, dynamic>?;
+        price = '₹${bookData?['price']}';
+
+        // Fetch the conditions from Firestore
+        conditionCheck = bookData?['conditioncheck'] ?? false;
+        selled = bookData?['selled'] ?? false;
+        scheduled = bookData?['scheduled'] ?? false;
+        handover = bookData?['handover'] ?? false;
+        payment = bookData?['payment'] ?? false;
+
+        // Fetch the first image from the image list if available
+        if (bookData?['coverUrls'] != null && bookData?['coverUrls'].length > 0) {
+          firstImageUrl = bookData?['coverUrls'][0]; // Get the first image URL
+        } else {
+          firstImageUrl = null; // Handle if no images are found
+        }
+      });
+    } catch (e) {
+      print('Error fetching book data: $e');
+    } finally {
+      EasyLoading.dismiss();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +85,9 @@ class _SellTrackingPageState extends State<SellTrackingPage> {
       ),
       body: Padding(
         padding: const EdgeInsets.only(left: 15, top: 16),
-        child: SingleChildScrollView(
+        child: bookData == null
+            ? Center(child: Container())
+            : SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -43,25 +98,33 @@ class _SellTrackingPageState extends State<SellTrackingPage> {
                     height: 100,
                     width: 100,
                     color: Colors.black87,
-                    child: Image.asset("assets/book.png"),
+                    child: firstImageUrl != null
+                        ? Image.network(
+                      firstImageUrl!,
+                      fit: BoxFit.cover,
+                    )
+                        : Image.asset("assets/book.png"), // Fallback if no image
                   ),
                   SizedBox(width: 15),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'C++ Programming ..',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        bookData?['title'] ?? 'No Title',
+                        style: TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.bold,fontFamily: 'Metropolis',),
                       ),
                       SizedBox(height: 4),
                       Text(
-                        '10, Black',
-                        style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                        "${ bookData?['author'] }(Author)"?? 'No Author',
+                        style: TextStyle(
+                          fontSize: 16, color: Colors.grey[600],fontFamily: 'Metropolis',),
                       ),
                       SizedBox(height: 4),
                       Text(
-                        'Seller: CAMPUS COMPANY STORE',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        "${bookData?['publisher']}(Publisher)" ?? 'No Publisher',
+                        style: TextStyle(
+                          fontSize: 14, color: Colors.grey[600],fontFamily: 'Metropolis',),
                       ),
                     ],
                   ),
@@ -74,7 +137,8 @@ class _SellTrackingPageState extends State<SellTrackingPage> {
                 children: [
                   Text(
                     price,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.bold,fontFamily: 'Metropolis',),
                   ),
                   IconButton(
                     icon: Icon(Icons.edit, color: themeColor),
@@ -89,13 +153,18 @@ class _SellTrackingPageState extends State<SellTrackingPage> {
                 endIndent: 15,
               ),
               SizedBox(height: 16),
-              // Order steps with dividers
-              _buildOrderStep('Verification by Team', 'Your book has been verified by our team.', true, true),
-              _buildOrderStep('Book Sold', 'A buyer has purchased your book. Please prepare it for handover.', true, true),
-              _buildOrderStep('Handover Scheduled', 'The handover time and place have been scheduled.', true, false),
-              _buildOrderStep('Book Handed Over', 'You have handed over the book to our team.', false, false),
-              _buildOrderStep('Payment Released', 'Payment has been released to your account.', false, false),
-          
+              // Order steps with dynamic statuses
+              _buildOrderStep('Verification by Team',
+                  'Your book has been verified by our team.', conditionCheck, selled),
+              _buildOrderStep('Book Sold',
+                  'A buyer has purchased your book. Please prepare it for handover.', selled, scheduled,extraHeight: 10),
+              _buildOrderStep('Handover Scheduled',
+                  'The handover time and place have been scheduled.', scheduled, handover,extraHeight: 10),
+              _buildOrderStep('Book Handed Over',
+                  'You have handed over the book to our team.', handover, payment),
+              _buildOrderStep('Payment Released',
+                  'Payment has been released to your account.', payment, false),
+
               Padding(
                 padding: const EdgeInsets.only(top: 20),
                 child: Center(
@@ -127,7 +196,7 @@ class _SellTrackingPageState extends State<SellTrackingPage> {
     );
   }
 
-  Widget _buildOrderStep(String title, String description, bool isCompleted, bool isNextCompleted) {
+  Widget _buildOrderStep(String title, String description, bool isCompleted, bool isNextCompleted, {double extraHeight = 0}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -136,11 +205,12 @@ class _SellTrackingPageState extends State<SellTrackingPage> {
             Icon(
               Icons.check_circle,
               color: isCompleted ? themeColor : Colors.grey,
+              size: 24,
             ),
-            _buildOrderDivider(isCompleted && isNextCompleted),
+            _buildOrderDivider(isNextCompleted, extraHeight: extraHeight), // Pass extra height if needed
           ],
         ),
-        SizedBox(width: 8),
+        SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,33 +218,33 @@ class _SellTrackingPageState extends State<SellTrackingPage> {
               Text(
                 title,
                 style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isCompleted ? Colors.black : Colors.grey,
-                    fontFamily: 'Metropolis'
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: isCompleted ? Colors.black : Colors.grey,
+                  fontFamily: 'Metropolis',
                 ),
               ),
               SizedBox(height: 4),
               Text(
                 description,
                 style: TextStyle(
-                    fontSize: 14,
-                    color: isCompleted ? Colors.black87 : Colors.grey,
-                    fontFamily: 'Metropolis'
+                  fontSize: 14,
+                  color: isCompleted ? Colors.black87 : Colors.grey,
+                  fontFamily: 'Metropolis',
                 ),
               ),
             ],
           ),
-        )
+        ),
       ],
     );
   }
 
-  Widget _buildOrderDivider(bool isVisible) {
+  Widget _buildOrderDivider(bool isVisible, {double extraHeight = 0}) {
     return Visibility(
       visible: isVisible,
       child: Container(
-        height: 30,
+        height: 30 + extraHeight, // Add extraHeight to increase the space between steps
         width: 2,
         color: themeColor,
       ),
@@ -191,8 +261,8 @@ class _SellTrackingPageState extends State<SellTrackingPage> {
           title: Text('Edit Price'),
           content: TextField(
             controller: priceController,
+            decoration: InputDecoration(hintText: 'Enter new price'),
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(hintText: "Enter new price"),
           ),
           actions: [
             TextButton(

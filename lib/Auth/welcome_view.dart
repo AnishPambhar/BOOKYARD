@@ -1,3 +1,5 @@
+import 'package:book_yard/Auth/Signup.dart';
+import 'package:book_yard/Auth/sign%20in.dart';
 import 'package:book_yard/common/round_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -57,12 +59,12 @@ class _WelcomeViewState extends State<WelcomeView> {
               child: RoundButton(
                 title: "Login",
                 onPressed: () {
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(
-                  //     builder: (context) => const LoginView(),
-                  //   ),
-                  // );
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LoginView(),
+                    ),
+                  );
                 },
               ),
             ),
@@ -75,12 +77,12 @@ class _WelcomeViewState extends State<WelcomeView> {
                 title: "Create an Account",
                 type: RoundButtonType.textPrimary,
                 onPressed: () {
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(
-                  //     builder: (context) => const SignUpView(),
-                  //   ),
-                  // );
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const SignUpView(),
+                    ),
+                  );
                 },
               ),
             ),

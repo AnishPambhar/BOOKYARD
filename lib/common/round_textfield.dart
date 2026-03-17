@@ -36,6 +36,7 @@ class RoundTextfield extends StatelessWidget {
             ),
           Expanded(
             child: TextField(
+              cursorColor: Color(0xFF857C2E),
               autocorrect: false,
               controller: controller,
               obscureText: obscureText,
